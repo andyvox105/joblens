@@ -5,8 +5,9 @@ import { desc, eq, and, count } from "drizzle-orm";
 import { getSessionUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n/server";
 
-// Cào + chấm điểm toàn bộ job vừa cào có thể mất nhiều phút (Apify + embedding + LLM enrich)
-export const maxDuration = 1200;
+// Cào + chấm điểm toàn bộ job vừa cào có thể mất nhiều phút (Apify + embedding + LLM enrich).
+// 300s là trần của Vercel Hobby plan — scrape dài hơn sẽ bị cắt giữa chừng.
+export const maxDuration = 300;
 
 // POST /api/scrape { keywords, location, profileId, level?, jobType?, limit? }
 export async function POST(request: Request) {
