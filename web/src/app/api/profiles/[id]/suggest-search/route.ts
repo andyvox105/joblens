@@ -5,6 +5,9 @@ import { eq, and } from "drizzle-orm";
 import { getSessionUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n/server";
 
+// Gợi ý từ khóa tìm kiếm qua LLM thường mất hơn 10s (timeout mặc định của Vercel).
+export const maxDuration = 60;
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }

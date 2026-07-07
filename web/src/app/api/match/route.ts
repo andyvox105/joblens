@@ -5,6 +5,9 @@ import { desc, eq, and } from "drizzle-orm";
 import { getSessionUser } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n/server";
 
+// Chấm điểm match qua embedding + LLM cho nhiều job thường mất hơn 10s (timeout mặc định của Vercel).
+export const maxDuration = 60;
+
 // POST /api/match  { profileId: 1 } → chạy matching, trả summary
 export async function POST(request: Request) {
   const user = await getSessionUser();

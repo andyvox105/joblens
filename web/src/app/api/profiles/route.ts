@@ -5,6 +5,9 @@ import { parseCv } from "@/lib/cv/parse";
 import { desc, eq } from "drizzle-orm";
 import { getSessionUser } from "@/lib/auth";
 
+// Trích xuất text + gọi LLM để parse CV thường mất hơn 10s (timeout mặc định của Vercel).
+export const maxDuration = 60;
+
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
