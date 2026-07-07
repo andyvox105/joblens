@@ -112,14 +112,27 @@ Never commit `.env` / `.env.local` — they are gitignored.
 
 ## Deployment
 
+### Option 1: Auto-deploy (recommended)
+
+Every `git push` to `main` automatically deploys both apps.
+
+**Setup: 10 minutes**
+```bash
+./scripts/setup-autodeploy.sh
+```
+
+See [AUTO_DEPLOY.md](AUTO_DEPLOY.md) for details.
+
+### Option 2: Manual deploy
+
 **See [DEPLOYMENT.md](DEPLOYMENT.md)** for step-by-step instructions.
 
 Quick summary (zero-cost setup):
 
-| App | Where | Cost | Links |
-|---|---|---|---|
-| `web/` | Vercel | Free tier | [Deploy →](https://vercel.com/new) |
-| `scraper/` | Streamlit Cloud | Free tier | [Deploy →](https://share.streamlit.io) |
-| Database | Neon.tech | Free tier | [Create project →](https://neon.tech) |
+| App | Where | Cost |
+|---|---|---|
+| `web/` | Vercel | Free tier |
+| `scraper/` | Streamlit Cloud | Free tier |
+| Database | Neon.tech | Free tier |
 
 All three services offer GitHub integration — simply connect your repo and set environment variables. Takes ~15 minutes total.

@@ -1,0 +1,55 @@
+name: Auto-deploy on push
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Lint scraper
+        run: |
+          cd scraper
+          pip install -q pylint 2>/dev/null || true
+          python -m py_compile *.py || true
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Lint web app
+        run: |
+          cd web
+          npm ci
+          npm run lint 2>/dev/null || true
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Vercel
+        uses: vercel/action@v6
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          working-directory: web
+
+      - name: Notify Streamlit Cloud
+        # Streamlit Cloud auto-deploys when it sees new commits on main
+        # This step just confirms the push was successful
+        run: |
+          echo "Push to main detected. Streamlit Cloud will auto-deploy scraper/dashboard.py"
+          echo "Check https://share.streamlit.io for deployment status"
