@@ -1,5 +1,15 @@
-import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
+
+// pdfjs-dist (used internally by pdf-parse) reaches for DOMMatrix during text-position
+// transforms. It normally gets this from @napi-rs/canvas, but that native binary doesn't
+// load in Vercel's serverless runtime, so pdfjs crashes with "DOMMatrix is not defined".
+// A pure-JS polyfill avoids depending on the native canvas module entirely.
+async function ensureDOMMatrixPolyfill() {
+  if (typeof globalThis.DOMMatrix === "undefined") {
+    const DOMMatrixPolyfill = (await import("dommatrix")).default;
+    globalThis.DOMMatrix = DOMMatrixPolyfill;
+  }
+}
 
 export async function extractText(
   buffer: Buffer,
@@ -8,6 +18,8 @@ export async function extractText(
   const ext = filename.toLowerCase().split(".").pop();
 
   if (ext === "pdf") {
+    await ensureDOMMatrixPolyfill();
+    const { PDFParse } = await import("pdf-parse");
     const parser = new PDFParse({ data: new Uint8Array(buffer) });
     try {
       const result = await parser.getText();
