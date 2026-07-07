@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #efeae0;
+  --paper-raised: #f6f2e8;
+  --ink: #201c16;
+  --ink-soft: #55503f;
+  --rule: #c9c0aa;
+  --accent: #1f3d3b;
+  --accent-soft: #dce6e2;
+  --moss: #3f6b4f;
+  --ochre: #97672e;
+  --stone: #83786a;
+  --danger: #8b3a2b;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-moss: var(--moss);
+  --color-ochre: var(--ochre);
+  --color-stone: var(--stone);
+  --color-danger: var(--danger);
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17140f;
+    --paper-raised: #1e1a13;
+    --ink: #ede6d6;
+    --ink-soft: #b3a892;
+    --rule: #3a3327;
+    --accent: #7fbf95;
+    --accent-soft: #23342c;
+    --moss: #7fbf95;
+    --ochre: #d9a257;
+    --stone: #a79e8e;
+    --danger: #d98368;
+  }
+}
+
+* {
+  border-color: var(--rule);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-plex-sans), sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-fraunces), serif;
+  font-optical-sizing: auto;
+}
+
+.font-data {
+  font-family: var(--font-plex-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Match-dial: dãy tick lấp đầy theo % — signature element thay cho pill điểm số */
+.match-dial {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.match-dial span {
+  width: 3px;
+  background: var(--rule);
+  border-radius: 1px;
+}
+
+.match-dial span.filled {
+  background: currentColor;
+}
