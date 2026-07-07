@@ -109,3 +109,17 @@ python3 scrape.py --user-id 1 --keywords "data engineer" --location "Vietnam" --
 | | `DEFAULT_ADMIN_PASSWORD` | First-run admin password (optional) |
 
 Never commit `.env` / `.env.local` — they are gitignored.
+
+## Deployment
+
+**See [DEPLOYMENT.md](DEPLOYMENT.md)** for step-by-step instructions.
+
+Quick summary (zero-cost setup):
+
+| App | Where | Cost | Links |
+|---|---|---|---|
+| `web/` | Vercel | Free tier | [Deploy →](https://vercel.com/new) |
+| `scraper/` | Streamlit Cloud | Free tier | [Deploy →](https://share.streamlit.io) |
+| Database | Neon.tech | Free tier | [Create project →](https://neon.tech) |
+
+All three services offer GitHub integration — simply connect your repo and set environment variables. Takes ~15 minutes total.
