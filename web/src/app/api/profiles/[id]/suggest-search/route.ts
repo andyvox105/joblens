@@ -25,6 +25,10 @@ export async function GET(
   try {
     const locale = await getLocale();
     const suggestions = await suggestSearchQueries(Number(id), locale);
+    await getDb()
+      .update(profiles)
+      .set({ suggestedSearches: suggestions })
+      .where(and(eq(profiles.id, Number(id)), eq(profiles.userId, user.id)));
     return Response.json(suggestions);
   } catch (err) {
     return Response.json({ error: (err as Error).message }, { status: 502 });

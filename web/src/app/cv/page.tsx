@@ -14,6 +14,8 @@ type Experience = {
 };
 type Education = { school: string; degree: string; field: string; year: string };
 
+type Suggestion = { keywords: string; location: string };
+
 type ProfileRow = {
   id: number;
   sourceFilename: string;
@@ -22,10 +24,9 @@ type ProfileRow = {
   education: Education[];
   languages: string[];
   desiredSalary: string;
+  suggestedSearches: Suggestion[];
   createdAt: string;
 };
-
-type Suggestion = { keywords: string; location: string };
 
 export default function CvPage() {
   const { dict } = useI18n();
@@ -97,8 +98,9 @@ export default function CvPage() {
         2
       )
     );
-    setSuggestions([]);
-    setChecked(new Set());
+    const savedSuggestions = p.suggestedSearches || [];
+    setSuggestions(savedSuggestions);
+    setChecked(new Set(savedSuggestions.map((_, i) => i)));
     setRunSummary(null);
   }
 
@@ -112,6 +114,9 @@ export default function CvPage() {
       if (!res.ok) throw new Error(data.error || dict.cv.suggestErrorFallback);
       setSuggestions(data);
       setChecked(new Set((data as Suggestion[]).map((_, i) => i)));
+      // Suggestions are now persisted server-side; keep the profile list in sync
+      // so re-opening this card (even after a reload) shows the saved keywords.
+      await refresh();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -147,6 +152,7 @@ export default function CvPage() {
             keywords: s.keywords,
             location: s.location,
             profileId: selected.id,
+            limit: 5,
           }),
         });
         const data = await res.json();
@@ -238,7 +244,8 @@ export default function CvPage() {
         {profiles.map((p, idx) => (
           <div
             key={p.id}
-            className="flex items-center justify-between gap-4 border-b border-rule py-4"
+            onClick={() => openEditor(p)}
+            className="flex cursor-pointer items-center justify-between gap-4 border-b border-rule py-4 transition-colors hover:bg-paper-raised"
           >
             <div className="flex items-baseline gap-4 min-w-0">
               <span className="font-data text-xs text-ink-soft w-6 shrink-0">
@@ -259,14 +266,11 @@ export default function CvPage() {
             </div>
             <div className="flex shrink-0 gap-4 font-data text-xs uppercase tracking-wide">
               <button
-                onClick={() => openEditor(p)}
-                className="text-accent hover:underline"
-              >
-                {dict.cv.editAction}
-              </button>
-              <button
-                onClick={() => handleDelete(p.id)}
-                className="text-danger hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(p.id);
+                }}
+                className="border border-danger/40 px-3 py-1.5 mr-0.5 text-danger transition-colors hover:border-danger hover:bg-danger hover:text-paper"
               >
                 {dict.cv.deleteAction}
               </button>
@@ -274,36 +278,6 @@ export default function CvPage() {
           </div>
         ))}
       </section>
-
-      {selected && (
-        <section className="space-y-3 border-t border-rule pt-8">
-          <h2 className="font-display text-xl">
-            {formatMessage(dict.cv.editorHeading, { filename: selected.sourceFilename })}
-          </h2>
-          <p className="text-sm text-ink-soft">{dict.cv.editorSubcopy}</p>
-          <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            rows={24}
-            className="w-full border border-rule bg-paper-raised p-3 font-data text-xs outline-none focus:border-accent"
-          />
-          <div className="flex gap-3">
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="border border-ink px-6 py-2 font-data text-xs uppercase tracking-wide transition-colors hover:bg-ink hover:text-paper disabled:opacity-50"
-            >
-              {saving ? dict.cv.saving : dict.cv.save}
-            </button>
-            <button
-              onClick={() => setSelected(null)}
-              className="border border-rule px-6 py-2 font-data text-xs uppercase tracking-wide text-ink-soft hover:border-ink hover:text-ink"
-            >
-              {dict.cv.cancel}
-            </button>
-          </div>
-        </section>
-      )}
 
       {selected && (
         <section className="space-y-4 border-t border-rule pt-8">
@@ -353,6 +327,36 @@ export default function CvPage() {
               )}
             </div>
           )}
+        </section>
+      )}
+
+      {selected && (
+        <section className="space-y-3 border-t border-rule pt-8">
+          <h2 className="font-display text-xl">
+            {formatMessage(dict.cv.editorHeading, { filename: selected.sourceFilename })}
+          </h2>
+          <p className="text-sm text-ink-soft">{dict.cv.editorSubcopy}</p>
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={24}
+            className="w-full border border-rule bg-paper-raised p-3 font-data text-xs outline-none focus:border-accent"
+          />
+          <div className="flex gap-3">
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="border border-ink px-6 py-2 font-data text-xs uppercase tracking-wide transition-colors hover:bg-ink hover:text-paper disabled:opacity-50"
+            >
+              {saving ? dict.cv.saving : dict.cv.save}
+            </button>
+            <button
+              onClick={() => setSelected(null)}
+              className="border border-rule px-6 py-2 font-data text-xs uppercase tracking-wide text-ink-soft hover:border-ink hover:text-ink"
+            >
+              {dict.cv.cancel}
+            </button>
+          </div>
         </section>
       )}
     </main>

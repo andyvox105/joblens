@@ -68,6 +68,7 @@ export const profiles = pgTable("profiles", {
   languages: text("languages").array().default(sql`'{}'::text[]`),
   desiredSalary: text("desired_salary").default(""),
   embedding: vector("embedding", { dimensions: 768 }),
+  suggestedSearches: jsonb("suggested_searches").default([]), // [{ keywords, location }] — cache của gợi ý AI gần nhất
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
