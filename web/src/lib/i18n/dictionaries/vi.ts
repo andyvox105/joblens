@@ -8,10 +8,11 @@ const vi = {
   },
   meta: {
     title: "JobLens",
-    description: "Cào job, parse CV và match bằng AI",
+    description: "Công cụ cộng đồng miễn phí: tổng hợp tin tuyển dụng và chấm điểm phù hợp với CV bằng AI.",
   },
   nav: {
     brand: "JobLens",
+    brandTagline: "Trợ lý tìm việc bằng AI",
     home: "Mục lục",
     scrape: "I — Cào job",
     cv: "II — Hồ sơ CV",
@@ -37,15 +38,15 @@ const vi = {
     success: "Đã đổi mật khẩu thành công.",
   },
   footer: {
-    tagline: "Hồ sơ nội bộ — cập nhật liên tục theo cấu hình cào job.",
+    tagline: "JobLens là công cụ cộng đồng, miễn phí — dữ liệu của bạn chỉ bạn xem được.",
   },
   home: {
-    eyebrow: "Mục lục hồ sơ",
-    headline: "Quy trình săn việc, ghi chép lại từng bước.",
+    eyebrow: "Bảng điều khiển",
+    headline: "Tìm việc thông minh hơn, với trợ thủ AI đồng hành từng bước.",
     subcopyLoggedOut:
-      "Đăng nhập hoặc đăng ký để bắt đầu cào job, upload CV và xem kết quả match.",
+      "JobLens giúp bạn tổng hợp tin tuyển dụng từ LinkedIn, phân tích CV và chấm điểm mức độ phù hợp bằng AI — hoàn toàn miễn phí. Đăng nhập hoặc đăng ký để bắt đầu.",
     subcopyLoggedIn:
-      "Cào job theo cấu hình bạn chọn, đối chiếu với hồ sơ CV bằng AI, rồi đọc kết quả đã xếp hạng theo độ phù hợp.",
+      "Cào job theo tiêu chí bạn chọn, đối chiếu với hồ sơ CV bằng AI, rồi xem kết quả đã xếp hạng theo độ phù hợp.",
     loginCta: "Đăng nhập",
     registerCta: "Đăng ký",
     entries: [

@@ -48,7 +48,7 @@ export default async function RootLayout({
           <SiteHeader user={user ? { username: user.username } : null} />
           <div className="flex-1">{children}</div>
           <footer className="border-t border-rule">
-            <p className="mx-auto max-w-4xl px-6 py-4 font-data text-[11px] text-ink-soft">
+            <p className="mx-auto max-w-6xl px-6 py-4 font-data text-[11px] text-ink-soft sm:px-10">
               {dict.footer.tagline}
             </p>
           </footer>

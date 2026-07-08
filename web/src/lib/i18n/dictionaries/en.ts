@@ -10,10 +10,11 @@ const en: Dictionary = {
   },
   meta: {
     title: "JobLens",
-    description: "Scrape jobs, parse CVs, and match with AI",
+    description: "A free community tool that aggregates job listings and scores fit against your CV with AI.",
   },
   nav: {
     brand: "JobLens",
+    brandTagline: "AI-powered job search assistant",
     home: "Contents",
     scrape: "I — Scrape Jobs",
     cv: "II — CV Profiles",
@@ -39,13 +40,13 @@ const en: Dictionary = {
     success: "Password changed successfully.",
   },
   footer: {
-    tagline: "Internal profile — continuously updated per scrape configuration.",
+    tagline: "JobLens is a free community tool — your data stays private to your account.",
   },
   home: {
-    eyebrow: "Profile contents",
-    headline: "The job hunt process, tracked step by step.",
+    eyebrow: "Dashboard",
+    headline: "Job hunting made smarter, with AI by your side.",
     subcopyLoggedOut:
-      "Log in or sign up to start scraping jobs, uploading a CV, and viewing match results.",
+      "JobLens aggregates job listings from LinkedIn, parses your CV, and scores how well each job fits — all for free. Log in or sign up to get started.",
     subcopyLoggedIn:
       "Scrape jobs using the config you choose, cross-reference with your CV profile using AI, then read results ranked by fit.",
     loginCta: "Log in",

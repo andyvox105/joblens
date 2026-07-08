@@ -20,29 +20,32 @@ export default function SiteHeader({ user }: { user: { username: string } | null
 
   return (
     <header className="border-b border-rule">
-      <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-5">
-        <Link href="/" className="font-display text-2xl tracking-tight">
-          {dict.nav.brand}
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 sm:px-10">
+        <Link href="/" className="flex items-baseline gap-2">
+          <span className="font-display text-2xl tracking-tight">{dict.nav.brand}</span>
+          <span className="hidden font-data text-[10px] uppercase tracking-widest text-ink-soft sm:inline">
+            {dict.nav.brandTagline}
+          </span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-x-8 font-data text-xs uppercase tracking-wide text-ink-soft sm:flex">
+        <nav className="hidden items-center gap-x-1 font-data text-xs uppercase tracking-wide sm:flex">
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               aria-current={pathname === item.href ? "page" : undefined}
-              className={`pb-1 transition-colors hover:text-accent ${
+              className={`rounded-full px-3.5 py-1.5 transition-colors ${
                 pathname === item.href
-                  ? "border-b-2 border-accent text-ink"
-                  : "border-b-2 border-transparent"
+                  ? "bg-accent text-paper"
+                  : "text-ink-soft hover:bg-paper-raised hover:text-ink"
               }`}
             >
               {item.label}
             </Link>
           ))}
 
-          <div className="ml-2 flex items-center gap-x-6 border-l border-rule pl-6">
+          <div className="ml-3 flex items-center gap-x-6 border-l border-rule pl-6">
             <LanguageToggle />
             {user ? (
               <UserMenu username={user.username} />
@@ -85,7 +88,12 @@ export default function SiteHeader({ user }: { user: { username: string } | null
                 key={item.href}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className={pathname === item.href ? "text-accent" : "text-ink-soft"}
+                aria-current={pathname === item.href ? "page" : undefined}
+                className={
+                  pathname === item.href
+                    ? "font-semibold text-accent"
+                    : "text-ink-soft"
+                }
               >
                 {item.label}
               </Link>
