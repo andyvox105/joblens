@@ -17,6 +17,7 @@ const vi = {
     scrape: "I — Cào job",
     cv: "II — Hồ sơ CV",
     matches: "III — Kết quả match",
+    guide: "Hướng dẫn",
     login: "Đăng nhập",
     register: "Đăng ký",
     logout: "Đăng xuất",
@@ -192,6 +193,67 @@ const vi = {
     apply: "Apply ↗",
     reasonLabel: "Lý do",
     applyTipsLabel: "Tips khi apply",
+  },
+  guide: {
+    eyebrow: "Hướng dẫn",
+    heading: "JobLens hoạt động như thế nào?",
+    intro:
+      "JobLens là công cụ cộng đồng, miễn phí, ra đời để giảm bớt việc dò tin tuyển dụng thủ công. Toàn bộ quy trình gồm 3 bước: cào job từ LinkedIn, để AI đọc hiểu CV của bạn, rồi đối chiếu và chấm điểm mức độ phù hợp — tài khoản của ai chỉ người đó thấy dữ liệu của mình.",
+    stepsHeading: "3 bước để bắt đầu",
+    steps: [
+      {
+        numeral: "I",
+        href: "/scrape",
+        title: "Cào job",
+        desc: "Vào mục Cào job, nhập từ khóa (VD: \"data engineer\"), địa điểm và các bộ lọc tùy chọn (level, loại hợp đồng, thời gian đăng). Mỗi lần chạy sẽ lưu lại thành một cấu hình cào, job mới sẽ được thêm vào kho — trùng lặp tự động bỏ qua.",
+      },
+      {
+        numeral: "II",
+        href: "/cv",
+        title: "Nộp CV",
+        desc: "Upload CV dạng PDF, DOCX hoặc TXT. AI sẽ tách CV thành hồ sơ có cấu trúc: kỹ năng, kinh nghiệm, học vấn, ngôn ngữ. Bạn có thể sửa lại bất kỳ phần nào AI đọc chưa đúng trước khi dùng để chấm điểm.",
+      },
+      {
+        numeral: "III",
+        href: "/matches",
+        title: "Xem kết quả match",
+        desc: "Chọn một hồ sơ CV và một nhóm job đã cào, bấm \"Chạy match\". AI sẽ chấm điểm độ phù hợp cho từng job, giải thích lý do và gợi ý cách viết đơn ứng tuyển.",
+      },
+    ] as [
+      { numeral: string; href: string; title: string; desc: string },
+      { numeral: string; href: string; title: string; desc: string },
+      { numeral: string; href: string; title: string; desc: string },
+    ],
+    tipsHeading: "Mẹo dùng hiệu quả",
+    tips: [
+      "Nhập từ khóa cụ thể (VD: \"senior backend engineer\") thay vì chung chung để job cào về sát nhu cầu hơn.",
+      "Cập nhật CV thường xuyên — hồ sơ càng chi tiết, AI càng chấm điểm chính xác.",
+      "Nếu chưa biết tìm từ khóa gì, dùng nút \"Gợi ý từ khóa\" ở trang Hồ sơ CV để AI đề xuất dựa trên CV của bạn.",
+    ] as string[],
+    faqHeading: "Câu hỏi thường gặp",
+    faq: [
+      {
+        q: "Dữ liệu của tôi có bị chia sẻ với người dùng khác không?",
+        a: "Không. Job cào về, hồ sơ CV và kết quả match đều gắn theo tài khoản — chỉ bạn xem được dữ liệu của mình.",
+      },
+      {
+        q: "JobLens lấy job ở đâu?",
+        a: "Job được tổng hợp từ LinkedIn thông qua dịch vụ cào dữ liệu Apify, theo đúng từ khóa và bộ lọc bạn khai báo.",
+      },
+      {
+        q: "Việc chấm điểm phù hợp hoạt động thế nào?",
+        a: "AI đọc hồ sơ CV đã trích xuất và mô tả từng job, sau đó chấm điểm mức độ phù hợp kèm lý do và tips khi apply — đây là gợi ý tham khảo, không thay thế đánh giá của bạn.",
+      },
+      {
+        q: "JobLens có tính phí không?",
+        a: "Không — đây là công cụ cộng đồng, dùng miễn phí.",
+      },
+    ] as [
+      { q: string; a: string },
+      { q: string; a: string },
+      { q: string; a: string },
+      { q: string; a: string },
+    ],
   },
 } as const;
 

@@ -16,6 +16,7 @@ export default function SiteHeader({ user }: { user: { username: string } | null
     { href: "/scrape", label: dict.nav.scrape },
     { href: "/cv", label: dict.nav.cv },
     { href: "/matches", label: dict.nav.matches },
+    { href: "/guide", label: dict.nav.guide },
   ];
 
   return (

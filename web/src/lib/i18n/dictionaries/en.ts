@@ -19,6 +19,7 @@ const en: Dictionary = {
     scrape: "I — Scrape Jobs",
     cv: "II — CV Profiles",
     matches: "III — Match Results",
+    guide: "Guide",
     login: "Log in",
     register: "Sign up",
     logout: "Log out",
@@ -190,6 +191,67 @@ const en: Dictionary = {
     apply: "Apply ↗",
     reasonLabel: "Reason",
     applyTipsLabel: "Apply tips",
+  },
+  guide: {
+    eyebrow: "Guide",
+    heading: "How JobLens works",
+    intro:
+      "JobLens is a free community tool built to cut down on manual job-hunting. The whole flow is three steps: scrape jobs from LinkedIn, let AI read your CV, then cross-reference the two and score the fit — your data stays visible only to your own account.",
+    stepsHeading: "3 steps to get started",
+    steps: [
+      {
+        numeral: "I",
+        href: "/scrape",
+        title: "Scrape jobs",
+        desc: "Go to Scrape Jobs, enter keywords (e.g. \"data engineer\"), a location, and optional filters (level, contract type, date posted). Each run is saved as a config, and new jobs are added to your pool — duplicates are skipped automatically.",
+      },
+      {
+        numeral: "II",
+        href: "/cv",
+        title: "Submit your CV",
+        desc: "Upload a CV as PDF, DOCX, or TXT. AI extracts a structured profile — skills, experience, education, languages. You can edit anything AI got wrong before using it to score matches.",
+      },
+      {
+        numeral: "III",
+        href: "/matches",
+        title: "Review your matches",
+        desc: "Pick a CV profile and a scraped job group, then click \"Run match\". AI scores how well each job fits, explains why, and suggests how to tailor your application.",
+      },
+    ] as [
+      { numeral: string; href: string; title: string; desc: string },
+      { numeral: string; href: string; title: string; desc: string },
+      { numeral: string; href: string; title: string; desc: string },
+    ],
+    tipsHeading: "Tips for better results",
+    tips: [
+      "Use specific keywords (e.g. \"senior backend engineer\") instead of broad ones so scraped jobs match your target more closely.",
+      "Keep your CV up to date — the more detailed the profile, the more accurate the AI scoring.",
+      "Not sure what keywords to search? Use \"Suggest queries\" on the CV Profiles page to let AI propose some based on your CV.",
+    ],
+    faqHeading: "Frequently asked questions",
+    faq: [
+      {
+        q: "Is my data shared with other users?",
+        a: "No. Scraped jobs, CV profiles, and match results are all tied to your account — only you can see your own data.",
+      },
+      {
+        q: "Where do the job listings come from?",
+        a: "Jobs are aggregated from LinkedIn via the Apify scraping service, based on the keywords and filters you set.",
+      },
+      {
+        q: "How does the fit score work?",
+        a: "AI reads your extracted CV profile and each job's description, then scores fit with a reason and apply tips — treat it as a helpful suggestion, not a replacement for your own judgment.",
+      },
+      {
+        q: "Does JobLens cost anything?",
+        a: "No — it's a free community tool.",
+      },
+    ] as [
+      { q: string; a: string },
+      { q: string; a: string },
+      { q: string; a: string },
+      { q: string; a: string },
+    ],
   },
 };
 
