@@ -31,7 +31,7 @@ type Summary = {
   inserted: number;
   skipped: number;
   failed: number;
-  matched: { candidates: number; enriched: number } | null;
+  matched: { candidates: number; enriched: number; failedBatches: number } | null;
 };
 
 type ProfileRow = {
@@ -279,6 +279,13 @@ export default function ScrapePage() {
               {formatMessage(dict.scrape.summaryMatched, {
                 enriched: summary.matched.enriched,
                 candidates: summary.matched.candidates,
+              })}
+            </p>
+          )}
+          {summary.matched && summary.matched.failedBatches > 0 && (
+            <p className="text-danger">
+              {formatMessage(dict.scrape.summaryMatchFailed, {
+                failedBatches: summary.matched.failedBatches,
               })}
             </p>
           )}

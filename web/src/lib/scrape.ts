@@ -1,7 +1,7 @@
 import { ApifyClient } from "apify-client";
 import { getDb } from "@/lib/db";
 import { jobs, jobConfigs } from "@/lib/db/schema";
-import { generateEmbedding, jobEmbeddingText } from "@/lib/embedding";
+import { generateEmbeddings, jobEmbeddingText } from "@/lib/embedding";
 import { runMatchForConfig } from "@/lib/match";
 import type { Locale } from "@/lib/i18n/shared";
 
@@ -33,7 +33,7 @@ export interface ScrapeSummary {
   inserted: number;
   skipped: number;
   failed: number;
-  matched: { candidates: number; enriched: number } | null;
+  matched: { candidates: number; enriched: number; failedBatches: number } | null;
 }
 
 const LEVEL_MAP: Record<string, string> = {
@@ -120,12 +120,22 @@ export async function scrapeAndStore(
 
   let inserted = 0;
   let skipped = 0;
+  let failed = 0;
+
+  // Embed tất cả job trong một (vài) request batch thay vì tuần tự từng job
+  log("🔄 Generating embeddings...");
+  let embeddings: (number[] | null)[];
+  try {
+    embeddings = await generateEmbeddings(normalizedJobs.map(jobEmbeddingText));
+  } catch (err) {
+    log(`  ✗ Batch embedding failed: ${(err as Error).message}`);
+    embeddings = normalizedJobs.map(() => null);
+  }
 
   for (let i = 0; i < normalizedJobs.length; i++) {
     const job = normalizedJobs[i];
     const progress = `${i + 1}/${normalizedJobs.length}`;
     try {
-      const embedding = await generateEmbedding(jobEmbeddingText(job));
       const result = await db
         .insert(jobs)
         .values({
@@ -138,9 +148,9 @@ export async function scrapeAndStore(
           salary: job.salary,
           url: job.url,
           postedDate: job.postedDate,
-          embedding,
+          embedding: embeddings[i],
         })
-        .onConflictDoNothing()
+        .onConflictDoNothing({ target: [jobs.userId, jobs.url] })
         .returning();
 
       if (result.length > 0) {
@@ -150,11 +160,8 @@ export async function scrapeAndStore(
         skipped++;
         log(`  [${progress}] ⊘ ${job.title} (duplicate URL)`);
       }
-
-      if (i < normalizedJobs.length - 1) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
     } catch (err) {
+      failed++;
       log(`  [${progress}] ✗ ${job.title}: ${(err as Error).message}`);
     }
   }
@@ -172,6 +179,13 @@ export async function scrapeAndStore(
         ? `✓ Scoring done: ${matched.enriched}/${matched.candidates} jobs`
         : `✓ Chấm điểm xong: ${matched.enriched}/${matched.candidates} job`
     );
+    if (matched.failedBatches > 0) {
+      log(
+        locale === "en"
+          ? `⚠ ${matched.failedBatches} scoring batch(es) failed — some jobs were not scored, run match again to retry`
+          : `⚠ ${matched.failedBatches} lô chấm điểm bị lỗi — một số job chưa được chấm, chạy match lại để thử lại`
+      );
+    }
   }
 
   return {
@@ -179,7 +193,7 @@ export async function scrapeAndStore(
     fetched: normalizedJobs.length,
     inserted,
     skipped,
-    failed: normalizedJobs.length - inserted - skipped,
+    failed,
     matched,
   };
 }

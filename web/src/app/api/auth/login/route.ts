@@ -4,11 +4,14 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { verifyPassword, createSession, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTS } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const loginSchema = z.object({
   username: z.string().trim().min(1),
   password: z.string().min(1),
 });
+
+const LOGIN_RATE = { limit: 10, windowMs: 15 * 60 * 1000 }; // 10 lần / 15 phút / IP+username
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
@@ -18,6 +21,16 @@ export async function POST(request: Request) {
   }
 
   const { username, password } = parsed.data;
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const rate = checkRateLimit(`login:${ip}:${username.toLowerCase()}`, LOGIN_RATE);
+  if (!rate.allowed) {
+    return Response.json(
+      { error: "Too many login attempts, try again later" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+    );
+  }
+
   const db = getDb();
 
   const [user] = await db.select().from(users).where(eq(users.username, username));

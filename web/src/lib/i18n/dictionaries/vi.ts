@@ -134,6 +134,8 @@ const vi = {
     summaryTemplate: "Xong — fetch {fetched} job, thêm mới {inserted}, trùng {skipped}, lỗi {failed}.",
     summaryConfigLabel: "(Config #{configId})",
     summaryMatched: "Đã chấm điểm {enriched}/{candidates} job vừa cào với CV đã chọn.",
+    summaryMatchFailed:
+      "{failedBatches} lô chấm điểm bị lỗi — một số job chưa được chấm. Chạy matching lại để thử lại.",
     historyHeading: "Lịch sử cào",
     historyEmpty: "Chưa có lần cào nào.",
     noFilter: "không filter",

@@ -132,6 +132,8 @@ const en: Dictionary = {
     summaryTemplate: "Done — fetched {fetched} jobs, {inserted} new, {skipped} duplicates, {failed} failed.",
     summaryConfigLabel: "(Config #{configId})",
     summaryMatched: "Scored {enriched}/{candidates} newly scraped jobs against the selected CV.",
+    summaryMatchFailed:
+      "{failedBatches} scoring batch(es) failed — some jobs were not scored. Run matching again to retry.",
     historyHeading: "Scrape history",
     historyEmpty: "No scrapes yet.",
     noFilter: "no filter",

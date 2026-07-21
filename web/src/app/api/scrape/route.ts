@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { scrapeAndStore } from "@/lib/scrape";
 import { getDb } from "@/lib/db";
 import { jobConfigs, jobs, profiles } from "@/lib/db/schema";
@@ -9,21 +10,29 @@ import { getLocale } from "@/lib/i18n/server";
 // 300s là trần của Vercel Hobby plan — scrape dài hơn sẽ bị cắt giữa chừng.
 export const maxDuration = 300;
 
+const scrapeSchema = z.object({
+  keywords: z.string().trim().min(1),
+  location: z.string().trim().min(1),
+  profileId: z.coerce.number().int().positive(),
+  level: z.string().optional(),
+  jobType: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+});
+
 // POST /api/scrape { keywords, location, profileId, level?, jobType?, limit? }
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
-  const keywords = String(body.keywords || "").trim();
-  const location = String(body.location || "").trim();
-  const profileId = Number(body.profileId);
-  if (!keywords || !location || !profileId) {
+  const parsed = scrapeSchema.safeParse(body);
+  if (!parsed.success) {
     return Response.json(
       { error: "keywords, location and profileId are required" },
       { status: 400 }
     );
   }
+  const { keywords, location, profileId, level, jobType, limit } = parsed.data;
 
   const [profile] = await getDb()
     .select({ id: profiles.id })
@@ -36,14 +45,7 @@ export async function POST(request: Request) {
   try {
     const locale = await getLocale();
     const summary = await scrapeAndStore(
-      {
-        keywords,
-        location,
-        profileId,
-        level: body.level || undefined,
-        jobType: body.jobType || undefined,
-        limit: body.limit ? Number(body.limit) : undefined,
-      },
+      { keywords, location, profileId, level, jobType, limit },
       user.id,
       locale
     );

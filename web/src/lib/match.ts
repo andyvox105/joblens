@@ -2,7 +2,7 @@ import { generateJson } from "@/lib/llm";
 import { sql, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { jobs, profiles, matchResults } from "@/lib/db/schema";
+import { profiles, matchResults } from "@/lib/db/schema";
 import { profileEmbeddingText, generateEmbedding } from "@/lib/embedding";
 import type { Locale } from "@/lib/i18n/shared";
 
@@ -43,8 +43,11 @@ async function resolveProfileEmbedding(profileId: number): Promise<number[]> {
   return embedding;
 }
 
-// Tầng 1: pgvector cosine top-N
-export async function retrieveCandidates(profileId: number): Promise<CandidateJob[]> {
+// Tầng 1: pgvector cosine top-N — chỉ trong kho job của chính user
+export async function retrieveCandidates(
+  profileId: number,
+  userId: number
+): Promise<CandidateJob[]> {
   const db = getDb();
   const embedding = await resolveProfileEmbedding(profileId);
 
@@ -61,7 +64,7 @@ export async function retrieveCandidates(profileId: number): Promise<CandidateJo
                ORDER BY embedding <=> ${vec}::vector
              ) AS rn
       FROM jobs
-      WHERE embedding IS NOT NULL
+      WHERE embedding IS NOT NULL AND user_id = ${userId}
     ) ranked
     WHERE rn <= ${PER_CONFIG_TOP_N}
     ORDER BY similarity DESC
@@ -73,7 +76,8 @@ export async function retrieveCandidates(profileId: number): Promise<CandidateJo
 // đã được gắn sẵn với một CV, nên chấm điểm hết thay vì chỉ lấy top-N.
 export async function retrieveCandidatesForConfig(
   profileId: number,
-  configId: number
+  configId: number,
+  userId: number
 ): Promise<CandidateJob[]> {
   const db = getDb();
   const embedding = await resolveProfileEmbedding(profileId);
@@ -83,7 +87,7 @@ export async function retrieveCandidatesForConfig(
     SELECT id, title, company, description, salary, url,
            1 - (embedding <=> ${vec}::vector) AS similarity
     FROM jobs
-    WHERE embedding IS NOT NULL AND config_id = ${configId}
+    WHERE embedding IS NOT NULL AND config_id = ${configId} AND user_id = ${userId}
     ORDER BY embedding <=> ${vec}::vector
   `);
   return rows.rows as unknown as CandidateJob[];
@@ -109,19 +113,25 @@ export async function enrichCandidates(
   });
 
   const languageName = locale === "en" ? "English" : "Vietnamese";
-  const allResults: z.infer<typeof enrichResponseSchema> = [];
 
+  const batches: CandidateJob[][] = [];
   for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
-    const batch = candidates.slice(i, i + BATCH_SIZE);
-    const jobsPayload = batch.map((j) => ({
-      job_id: j.id,
-      title: j.title,
-      company: j.company,
-      salary: j.salary,
-      description: (j.description || "").substring(0, 3000),
-    }));
+    batches.push(candidates.slice(i, i + BATCH_SIZE));
+  }
 
-    const prompt = `You are a career-matching assistant. Given a candidate profile and a list of jobs, score how well the candidate fits EACH job.
+  // Chạy song song các batch (mỗi batch vẫn tự retry qua fallback model trong generateJson)
+  // để tổng thời gian không cộng dồn tuyến tính theo số batch, tránh timeout serverless.
+  const batchResults = await Promise.all(
+    batches.map(async (batch, index) => {
+      const jobsPayload = batch.map((j) => ({
+        job_id: j.id,
+        title: j.title,
+        company: j.company,
+        salary: j.salary,
+        description: (j.description || "").substring(0, 3000),
+      }));
+
+      const prompt = `You are a career-matching assistant. Given a candidate profile and a list of jobs, score how well the candidate fits EACH job.
 
 Candidate profile (JSON):
 ${profileSummary}
@@ -141,65 +151,73 @@ Return ONLY a JSON array, one item per job, exact shape:
 
 Score strictly based on skills overlap, seniority match, and domain relevance. Do not skip any job.`;
 
-    const maxAttempts = 2; // fallback model đã nằm trong generateJson
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      try {
-        const raw = await generateJson(prompt);
-        const parsed = enrichResponseSchema.parse(JSON.parse(raw));
-        allResults.push(...parsed);
-        break;
-      } catch (err) {
-        if (attempt === maxAttempts) {
-          console.error(
-            `Enrich batch ${i / BATCH_SIZE + 1} failed: ${(err as Error).message}`
-          );
-        } else {
+      const maxAttempts = 2; // fallback model đã nằm trong generateJson
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          const raw = await generateJson(prompt);
+          return { results: enrichResponseSchema.parse(JSON.parse(raw)), failed: false };
+        } catch (err) {
+          if (attempt === maxAttempts) {
+            console.error(`Enrich batch ${index + 1} failed: ${(err as Error).message}`);
+            return { results: [], failed: true };
+          }
           await new Promise((r) => setTimeout(r, 2000));
         }
       }
-    }
-  }
+      return { results: [], failed: true };
+    })
+  );
 
-  // Lưu kết quả (upsert theo profile+job)
+  const allResults: z.infer<typeof enrichResponseSchema> = batchResults.flatMap((b) => b.results);
+  const failedBatches = batchResults.filter((b) => b.failed).length;
+
+  // Lưu kết quả (upsert theo profile+job) — một câu lệnh cho cả batch
   const validJobIds = new Set(candidates.map((c) => c.id));
   const toSave = allResults.filter((r) => validJobIds.has(r.job_id));
 
-  for (const r of toSave) {
+  if (toSave.length > 0) {
     await db
       .insert(matchResults)
-      .values({
-        userId,
-        profileId,
-        jobId: r.job_id,
-        fitScore: Math.round(r.fit_score),
-        matchedSkills: r.matched_skills,
-        missingSkills: r.missing_skills,
-        reason: r.reason,
-        applyTips: r.apply_tips,
-      })
-      .onConflictDoUpdate({
-        target: [matchResults.profileId, matchResults.jobId],
-        set: {
+      .values(
+        toSave.map((r) => ({
+          userId,
+          profileId,
+          jobId: r.job_id,
           fitScore: Math.round(r.fit_score),
           matchedSkills: r.matched_skills,
           missingSkills: r.missing_skills,
           reason: r.reason,
           applyTips: r.apply_tips,
+        }))
+      )
+      .onConflictDoUpdate({
+        target: [matchResults.profileId, matchResults.jobId],
+        set: {
+          fitScore: sql`excluded.fit_score`,
+          matchedSkills: sql`excluded.matched_skills`,
+          missingSkills: sql`excluded.missing_skills`,
+          reason: sql`excluded.reason`,
+          applyTips: sql`excluded.apply_tips`,
           createdAt: sql`now()`,
         },
       });
   }
 
-  return toSave.length;
+  return { enriched: toSave.length, failedBatches };
 }
 
 export async function runMatch(profileId: number, userId: number, locale: Locale) {
-  const candidates = await retrieveCandidates(profileId);
+  const candidates = await retrieveCandidates(profileId, userId);
   if (candidates.length === 0) {
-    return { candidates: 0, enriched: 0 };
+    return { candidates: 0, enriched: 0, failedBatches: 0 };
   }
-  const enriched = await enrichCandidates(profileId, candidates, userId, locale);
-  return { candidates: candidates.length, enriched };
+  const { enriched, failedBatches } = await enrichCandidates(
+    profileId,
+    candidates,
+    userId,
+    locale
+  );
+  return { candidates: candidates.length, enriched, failedBatches };
 }
 
 // Chấm điểm toàn bộ job vừa cào được của một config với một CV cụ thể
@@ -209,10 +227,15 @@ export async function runMatchForConfig(
   userId: number,
   locale: Locale
 ) {
-  const candidates = await retrieveCandidatesForConfig(profileId, configId);
+  const candidates = await retrieveCandidatesForConfig(profileId, configId, userId);
   if (candidates.length === 0) {
-    return { candidates: 0, enriched: 0 };
+    return { candidates: 0, enriched: 0, failedBatches: 0 };
   }
-  const enriched = await enrichCandidates(profileId, candidates, userId, locale);
-  return { candidates: candidates.length, enriched };
+  const { enriched, failedBatches } = await enrichCandidates(
+    profileId,
+    candidates,
+    userId,
+    locale
+  );
+  return { candidates: candidates.length, enriched, failedBatches };
 }

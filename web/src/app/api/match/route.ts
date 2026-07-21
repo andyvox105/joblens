@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { runMatch } from "@/lib/match";
 import { getDb } from "@/lib/db";
 import { matchResults, jobs, jobConfigs, profiles } from "@/lib/db/schema";
@@ -14,10 +15,11 @@ export async function POST(request: Request) {
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
-  const profileId = Number(body.profileId);
-  if (!profileId) {
+  const parsed = z.object({ profileId: z.coerce.number().int().positive() }).safeParse(body);
+  if (!parsed.success) {
     return Response.json({ error: "profileId is required" }, { status: 400 });
   }
+  const { profileId } = parsed.data;
 
   const [profile] = await getDb()
     .select({ id: profiles.id })

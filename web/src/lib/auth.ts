@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
-import { eq, and, gt } from "drizzle-orm";
+import { eq, and, gt, lt } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { users, sessions } from "@/lib/db/schema";
 
@@ -26,7 +26,10 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 export async function createSession(userId: number) {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-  await getDb().insert(sessions).values({ token, userId, expiresAt });
+  const db = getDb();
+  // Dọn session hết hạn nhân tiện mỗi lần login — bảng không có cron riêng
+  await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
+  await db.insert(sessions).values({ token, userId, expiresAt });
   return { token, expiresAt };
 }
 

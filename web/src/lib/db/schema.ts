@@ -8,6 +8,7 @@ import {
   vector,
   check,
   unique,
+  index,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -42,35 +43,50 @@ export const jobConfigs = pgTable("job_configs", {
 });
 
 // ── Data A — Job đã chuẩn hóa ─────────────────────────────────────────────
-export const jobs = pgTable("jobs", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
-  configId: integer("config_id").references(() => jobConfigs.id, { onDelete: "set null" }),
-  title: text("title").notNull(),
-  company: text("company").default(""),
-  description: text("description").default(""),
-  requiredSkills: text("required_skills").array().default(sql`'{}'::text[]`),
-  salary: text("salary").default(""),
-  url: text("url").notNull().unique(),
-  postedDate: timestamp("posted_date", { withTimezone: true }),
-  embedding: vector("embedding", { dimensions: 768 }),
-  scrapedAt: timestamp("scraped_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
+    configId: integer("config_id").references(() => jobConfigs.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    company: text("company").default(""),
+    description: text("description").default(""),
+    requiredSkills: text("required_skills").array().default(sql`'{}'::text[]`),
+    salary: text("salary").default(""),
+    // Unique theo (user, url): hai user cào trúng cùng một job đều giữ được bản
+    // ghi riêng gắn đúng config của mình — unique toàn cục làm user sau bị mất job.
+    url: text("url").notNull(),
+    postedDate: timestamp("posted_date", { withTimezone: true }),
+    embedding: vector("embedding", { dimensions: 768 }),
+    scrapedAt: timestamp("scraped_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("jobs_user_url_unique").on(table.userId, table.url),
+    index("jobs_embedding_idx").using("hnsw", table.embedding.op("vector_cosine_ops")),
+  ]
+);
 
 // ── Data B — Profile ứng viên ─────────────────────────────────────────────
-export const profiles = pgTable("profiles", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
-  sourceFilename: text("source_filename").default(""),
-  skills: jsonb("skills").default([]), // [{ name, years }]
-  experience: jsonb("experience").default([]), // [{ title, company, start, end, highlights[] }]
-  education: jsonb("education").default([]), // [{ school, degree, field, year }]
-  languages: text("languages").array().default(sql`'{}'::text[]`),
-  desiredSalary: text("desired_salary").default(""),
-  embedding: vector("embedding", { dimensions: 768 }),
-  suggestedSearches: jsonb("suggested_searches").default([]), // [{ keywords, location }] — cache của gợi ý AI gần nhất
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const profiles = pgTable(
+  "profiles",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
+    sourceFilename: text("source_filename").default(""),
+    skills: jsonb("skills").default([]), // [{ name, years }]
+    experience: jsonb("experience").default([]), // [{ title, company, start, end, highlights[] }]
+    education: jsonb("education").default([]), // [{ school, degree, field, year }]
+    languages: text("languages").array().default(sql`'{}'::text[]`),
+    desiredSalary: text("desired_salary").default(""),
+    embedding: vector("embedding", { dimensions: 768 }),
+    suggestedSearches: jsonb("suggested_searches").default([]), // [{ keywords, location }] — cache của gợi ý AI gần nhất
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("profiles_embedding_idx").using("hnsw", table.embedding.op("vector_cosine_ops")),
+  ]
+);
 
 // ── Match result ──────────────────────────────────────────────────────────
 export const matchResults = pgTable(
