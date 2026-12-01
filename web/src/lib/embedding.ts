@@ -8,20 +8,37 @@ function requireApiKey(): string {
   return apiKey;
 }
 
-async function callEmbeddingApi(endpoint: string, body: unknown): Promise<unknown> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:${endpoint}`,
-    {
-      method: "POST",
-      headers: {
-        "X-goog-api-key": requireApiKey(),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    }
-  );
+const RETRIABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504]);
+const MAX_EMBED_ATTEMPTS = 3;
 
-  if (!res.ok) {
+async function callEmbeddingApi(endpoint: string, body: unknown): Promise<unknown> {
+  let lastError: Error | null = null;
+
+  for (let attempt = 1; attempt <= MAX_EMBED_ATTEMPTS; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:${endpoint}`,
+        {
+          method: "POST",
+          headers: {
+            "X-goog-api-key": requireApiKey(),
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        }
+      );
+    } catch (err) {
+      lastError = err as Error;
+      if (attempt === MAX_EMBED_ATTEMPTS) throw lastError;
+      await new Promise((r) => setTimeout(r, 1000 * attempt));
+      continue;
+    }
+
+    if (res.ok) {
+      return res.json();
+    }
+
     const text = await res.text();
     let message = text.slice(0, 300);
     try {
@@ -29,9 +46,16 @@ async function callEmbeddingApi(endpoint: string, body: unknown): Promise<unknow
     } catch {
       // giữ nguyên body thô nếu không phải JSON (vd trang lỗi HTML)
     }
-    throw new Error(`Embedding failed (HTTP ${res.status}): ${message}`);
+    lastError = new Error(`Embedding failed (HTTP ${res.status}): ${message}`);
+
+    if (!RETRIABLE_HTTP_STATUSES.has(res.status) || attempt === MAX_EMBED_ATTEMPTS) {
+      throw lastError;
+    }
+
+    await new Promise((r) => setTimeout(r, 1000 * attempt));
   }
-  return res.json();
+
+  throw lastError ?? new Error("Embedding failed");
 }
 
 function assertDimensions(values: number[]): number[] {

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
-import { generateJson } from "@/lib/llm";
+import { generateJson, parseJsonResponse } from "@/lib/llm";
 import type { Locale } from "@/lib/i18n/shared";
 
 const suggestionSchema = z.object({
@@ -42,5 +42,5 @@ Return ONLY a JSON array, 3 to 5 items, exact shape:
 [{ "keywords": "<job title or search phrase>", "location": "<city or region>" }]`;
 
   const raw = await generateJson(prompt);
-  return suggestionResponseSchema.parse(JSON.parse(raw));
+  return suggestionResponseSchema.parse(parseJsonResponse(raw));
 }

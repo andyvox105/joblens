@@ -20,6 +20,8 @@ export async function GET() {
   return Response.json(rows);
 }
 
+const MAX_CV_BYTES = 10 * 1024 * 1024; // 10 MB
+
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -29,6 +31,12 @@ export async function POST(request: Request) {
 
   if (!(file instanceof File)) {
     return Response.json({ error: "No file uploaded" }, { status: 400 });
+  }
+  if (file.size > MAX_CV_BYTES) {
+    return Response.json(
+      { error: "File too large (max 10 MB)" },
+      { status: 413 }
+    );
   }
 
   let text: string;

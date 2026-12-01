@@ -43,6 +43,11 @@ const en: Dictionary = {
   footer: {
     tagline: "JobLens is a free community tool — your data stays private to your account.",
   },
+  demo: {
+    cta: "Try Demo (Instant) →",
+    loading: "Preparing demo…",
+    errorFallback: "Could not start demo session.",
+  },
   home: {
     eyebrow: "Dashboard",
     headline: "Job hunting made smarter, with AI by your side.",
@@ -193,6 +198,11 @@ const en: Dictionary = {
     apply: "Apply ↗",
     reasonLabel: "Reason",
     applyTipsLabel: "Apply tips",
+    searchPlaceholder: "Filter by title, company, or skill…",
+    scoreFilterAll: "All scores",
+    scoreFilterStrong: "80+ Strong fit",
+    scoreFilterPartial: "50+ Partial+",
+    noFilteredResults: "No matches fit the current filter.",
   },
   guide: {
     eyebrow: "Guide",

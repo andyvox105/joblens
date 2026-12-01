@@ -3,6 +3,9 @@ import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { hashPassword, createSession, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTS } from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+const REGISTER_RATE = { limit: 5, windowMs: 15 * 60 * 1000 }; // 5 lần / 15 phút / IP
 
 const registerSchema = z.object({
   username: z.string().trim().min(3).max(50),
@@ -10,6 +13,15 @@ const registerSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const rate = checkRateLimit(`register:${ip}`, REGISTER_RATE);
+  if (!rate.allowed) {
+    return Response.json(
+      { error: "Too many registration attempts, try again later" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+    );
+  }
+
   const body = await request.json().catch(() => ({}));
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {

@@ -66,6 +66,7 @@ export default function ScrapePage() {
 
   const [configs, setConfigs] = useState<ConfigRow[]>([]);
   const [running, setRunning] = useState(false);
+  const [logs, setLogs] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [openConfig, setOpenConfig] = useState<number | null>(null);
@@ -125,22 +126,59 @@ export default function ScrapePage() {
       profileId,
       level: fd.get("level") || undefined,
       jobType: fd.get("jobType") || undefined,
-      limit: Number(fd.get("limit")) || 50,
+      limit: Number(fd.get("limit")) || 15,
     };
 
     setRunning(true);
+    setLogs([]);
     setError("");
     setSummary(null);
     try {
       const res = await fetch("/api/scrape", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || dict.scrape.scrapeErrorFallback);
-      setSummary(data);
-      await refresh();
+
+      if (!res.ok || !res.body || !res.headers.get("content-type")?.includes("text/event-stream")) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || dict.scrape.scrapeErrorFallback);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop() ?? "";
+
+        for (const frame of frames) {
+          let event = "message";
+          let dataStr = "";
+          for (const line of frame.split("\n")) {
+            if (line.startsWith("event:")) event = line.slice(6).trim();
+            else if (line.startsWith("data:")) dataStr += line.slice(5).trim();
+          }
+          if (!dataStr) continue;
+          const payload = JSON.parse(dataStr);
+          if (event === "log") {
+            setLogs((prev) => [...prev, String(payload)]);
+          } else if (event === "done") {
+            setSummary(payload as Summary);
+            await refresh();
+          } else if (event === "error") {
+            throw new Error(payload.error || dict.scrape.scrapeErrorFallback);
+          }
+        }
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -213,7 +251,7 @@ export default function ScrapePage() {
             <input
               name="limit"
               type="number"
-              defaultValue={50}
+              defaultValue={15}
               min={1}
               max={200}
               className="bg-transparent py-1 font-data outline-none"
@@ -260,6 +298,14 @@ export default function ScrapePage() {
         <p className="border-l-2 border-danger pl-3 text-sm text-danger">
           {error}
         </p>
+      )}
+
+      {running && logs.length > 0 && (
+        <div className="border-l-2 border-rule bg-paper-raised p-4 font-data text-xs text-ink-soft space-y-1 max-h-56 overflow-y-auto">
+          {logs.map((line, i) => (
+            <p key={i}>{line}</p>
+          ))}
+        </div>
       )}
       {summary && (
         <div className="space-y-1 border-l-2 border-moss pl-3 text-sm text-moss">

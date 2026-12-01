@@ -42,17 +42,52 @@ export async function POST(request: Request) {
     return Response.json({ error: "Profile not found" }, { status: 404 });
   }
 
-  try {
-    const locale = await getLocale();
-    const summary = await scrapeAndStore(
-      { keywords, location, profileId, level, jobType, limit },
-      user.id,
-      locale
-    );
-    return Response.json(summary);
-  } catch (err) {
-    return Response.json({ error: (err as Error).message }, { status: 500 });
+  const locale = await getLocale();
+  const wantsStream = request.headers.get("accept")?.includes("text/event-stream");
+
+  if (!wantsStream) {
+    try {
+      const summary = await scrapeAndStore(
+        { keywords, location, profileId, level, jobType, limit },
+        user.id,
+        locale
+      );
+      return Response.json(summary);
+    } catch (err) {
+      return Response.json({ error: (err as Error).message }, { status: 500 });
+    }
   }
+
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (event: string, data: unknown) => {
+        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+      };
+
+      try {
+        const summary = await scrapeAndStore(
+          { keywords, location, profileId, level, jobType, limit },
+          user.id,
+          locale,
+          (msg) => send("log", msg)
+        );
+        send("done", summary);
+      } catch (err) {
+        send("error", { error: (err as Error).message });
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
 }
 
 // GET /api/scrape → lịch sử config kèm số job đã cào

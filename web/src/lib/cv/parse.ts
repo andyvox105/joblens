@@ -1,4 +1,4 @@
-import { generateJson } from "@/lib/llm";
+import { generateJson, parseJsonResponse } from "@/lib/llm";
 import { profileSchema, type Profile } from "./schema";
 
 const PROMPT = `You are a CV/resume parser. Extract structured data from the CV text below.
@@ -28,7 +28,7 @@ export async function parseCv(cvText: string): Promise<Profile> {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       const raw = await generateJson(PROMPT + cvText.substring(0, 30000));
-      const json = JSON.parse(raw);
+      const json = parseJsonResponse(raw);
       return profileSchema.parse(json);
     } catch (err) {
       lastError = err as Error;

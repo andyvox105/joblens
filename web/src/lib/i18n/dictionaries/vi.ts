@@ -41,6 +41,11 @@ const vi = {
   footer: {
     tagline: "JobLens là công cụ cộng đồng, miễn phí — dữ liệu của bạn chỉ bạn xem được.",
   },
+  demo: {
+    cta: "Dùng thử ngay (Demo) →",
+    loading: "Đang mở bản demo…",
+    errorFallback: "Không thể khởi tạo phiên demo.",
+  },
   home: {
     eyebrow: "Bảng điều khiển",
     headline: "Tìm việc thông minh hơn, với trợ thủ AI đồng hành từng bước.",
@@ -195,6 +200,11 @@ const vi = {
     apply: "Apply ↗",
     reasonLabel: "Lý do",
     applyTipsLabel: "Tips khi apply",
+    searchPlaceholder: "Lọc theo tên job, công ty, kỹ năng…",
+    scoreFilterAll: "Tất cả điểm",
+    scoreFilterStrong: "80+ Phù hợp cao",
+    scoreFilterPartial: "50+ Trung bình+",
+    noFilteredResults: "Không có kết quả nào khớp bộ lọc hiện tại.",
   },
   guide: {
     eyebrow: "Hướng dẫn",

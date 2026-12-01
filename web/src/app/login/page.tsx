@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useI18n } from "../locale-provider";
+import { DemoButton } from "../demo-button";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -68,6 +69,12 @@ export default function LoginPage() {
           {loading ? dict.login.submitting : dict.login.submit}
         </button>
       </form>
+      <div className="border-t border-rule pt-4">
+        <DemoButton
+          redirectTo={searchParams.get("next") || "/matches"}
+          className="w-full border border-ink px-4 py-2 font-data text-xs uppercase tracking-wide transition-colors hover:bg-ink hover:text-paper disabled:opacity-50"
+        />
+      </div>
       <p className="text-sm text-ink-soft">
         {dict.login.noAccount}{" "}
         <Link href="/register" className="underline">

@@ -4,6 +4,7 @@ import { jobs, profiles, matchResults } from "@/lib/db/schema";
 import { count, eq } from "drizzle-orm";
 import { getSessionUser } from "@/lib/auth";
 import { getLocale, getDictionary } from "@/lib/i18n/server";
+import { DemoButton } from "./demo-button";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,8 @@ export default async function Home() {
       <main className="mx-auto max-w-4xl w-full px-6 py-12 space-y-6">
         <h1 className="font-display text-4xl leading-tight">{dict.home.headline}</h1>
         <p className="max-w-2xl text-ink-soft">{dict.home.subcopyLoggedOut}</p>
-        <div className="flex gap-4 font-data text-sm uppercase tracking-wide">
+        <div className="flex flex-wrap items-center gap-5 font-data text-sm uppercase tracking-wide">
+          <DemoButton />
           <Link href="/login" className="underline underline-offset-4 hover:text-accent">
             {dict.home.loginCta}
           </Link>

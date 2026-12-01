@@ -1,4 +1,4 @@
-import { generateJson } from "@/lib/llm";
+import { generateJson, parseJsonResponse } from "@/lib/llm";
 import { sql, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
@@ -8,6 +8,27 @@ import type { Locale } from "@/lib/i18n/shared";
 
 const PER_CONFIG_TOP_N = 10; // top-N riêng cho mỗi config/keyword, đảm bảo keyword nào cũng có đại diện
 const BATCH_SIZE = 10; // job mỗi lần gọi LLM, tránh vượt context/quota
+const ENRICH_CONCURRENCY = 3; // giới hạn số batch gọi Gemini song song để tránh 429
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < items.length) {
+      const idx = nextIndex++;
+      results[idx] = await fn(items[idx], idx);
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
 
 const enrichItemSchema = z.object({
   job_id: z.number(),
@@ -119,10 +140,11 @@ export async function enrichCandidates(
     batches.push(candidates.slice(i, i + BATCH_SIZE));
   }
 
-  // Chạy song song các batch (mỗi batch vẫn tự retry qua fallback model trong generateJson)
-  // để tổng thời gian không cộng dồn tuyến tính theo số batch, tránh timeout serverless.
-  const batchResults = await Promise.all(
-    batches.map(async (batch, index) => {
+  // Giới hạn số batch chạy song song để tránh vượt rate-limit Gemini nhưng vẫn đủ nhanh.
+  const batchResults = await mapWithConcurrency(
+    batches,
+    ENRICH_CONCURRENCY,
+    async (batch, index) => {
       const jobsPayload = batch.map((j) => ({
         job_id: j.id,
         title: j.title,
@@ -155,7 +177,7 @@ Score strictly based on skills overlap, seniority match, and domain relevance. D
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
           const raw = await generateJson(prompt);
-          return { results: enrichResponseSchema.parse(JSON.parse(raw)), failed: false };
+          return { results: enrichResponseSchema.parse(parseJsonResponse(raw)), failed: false };
         } catch (err) {
           if (attempt === maxAttempts) {
             console.error(`Enrich batch ${index + 1} failed: ${(err as Error).message}`);
@@ -165,7 +187,7 @@ Score strictly based on skills overlap, seniority match, and domain relevance. D
         }
       }
       return { results: [], failed: true };
-    })
+    }
   );
 
   const allResults: z.infer<typeof enrichResponseSchema> = batchResults.flatMap((b) => b.results);

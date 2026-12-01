@@ -8,6 +8,18 @@ const MODEL_CHAIN = [
   "gemini-flash-lite-latest",
 ];
 
+const RETRIABLE_PATTERN = /\b(429|500|502|503|504)\b|overloaded|fetch failed|ECONNRESET|ETIMEDOUT/i;
+
+/**
+ * Strip optional markdown code fences (```json ... ```) before parsing JSON.
+ */
+export function parseJsonResponse<T = unknown>(raw: string): T {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?```$/i);
+  const payload = fenced ? fenced[1].trim() : trimmed;
+  return JSON.parse(payload) as T;
+}
+
 // Gọi Gemini yêu cầu trả JSON; thử lần lượt các model trong chain,
 // mỗi model retry tối đa 2 lần trước khi chuyển model kế tiếp.
 export async function generateJson(prompt: string): Promise<string> {
@@ -29,9 +41,7 @@ export async function generateJson(prompt: string): Promise<string> {
         return result.response.text();
       } catch (err) {
         lastError = err as Error;
-        const msg = lastError.message;
-        const retriable = msg.includes("503") || msg.includes("429") || msg.includes("500");
-        if (!retriable) throw lastError;
+        if (!RETRIABLE_PATTERN.test(lastError.message)) throw lastError;
         if (attempt < 2) await new Promise((r) => setTimeout(r, 2000));
       }
     }

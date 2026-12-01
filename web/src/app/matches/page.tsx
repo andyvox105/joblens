@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../locale-provider";
 import { formatMessage } from "@/lib/i18n/shared";
+import { safeExternalUrl } from "@/lib/validation";
 
 type ProfileRow = {
   id: number;
@@ -58,6 +59,8 @@ export default function MatchesPage() {
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<number | null>(null);
   const [openKeywords, setOpenKeywords] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState("");
+  const [minScore, setMinScore] = useState(0);
 
   useEffect(() => {
     fetch("/api/profiles")
@@ -110,9 +113,24 @@ export default function MatchesPage() {
     });
   }
 
+  const q = searchQuery.trim().toLowerCase();
+  const filteredResults = results.filter((r) => {
+    if (r.fitScore < minScore) return false;
+    if (!q) return true;
+    const haystack = [
+      r.title,
+      r.company ?? "",
+      ...(r.matchedSkills ?? []),
+      ...(r.missingSkills ?? []),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+
   // Nhóm kết quả theo keyword của config đã cào
   const groups = new Map<string, MatchRow[]>();
-  for (const r of results) {
+  for (const r of filteredResults) {
     const kw = r.keywords || dict.matches.defaultGroupName;
     if (!groups.has(kw)) groups.set(kw, []);
     groups.get(kw)!.push(r);
@@ -164,8 +182,33 @@ export default function MatchesPage() {
         </p>
       )}
 
+      {results.length > 0 && (
+        <div className="flex flex-wrap items-center gap-4">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={dict.matches.searchPlaceholder}
+            className="min-w-[220px] flex-1 border-b border-rule bg-transparent py-1.5 font-data text-sm outline-none focus:border-ink"
+          />
+          <select
+            value={minScore}
+            onChange={(e) => setMinScore(Number(e.target.value))}
+            className="bg-transparent py-1.5 font-data text-xs uppercase tracking-wide outline-none"
+          >
+            <option value={0}>{dict.matches.scoreFilterAll}</option>
+            <option value={80}>{dict.matches.scoreFilterStrong}</option>
+            <option value={50}>{dict.matches.scoreFilterPartial}</option>
+          </select>
+        </div>
+      )}
+
       {!loading && results.length === 0 && (
         <p className="text-sm text-ink-soft">{dict.matches.empty}</p>
+      )}
+
+      {!loading && results.length > 0 && filteredResults.length === 0 && (
+        <p className="text-sm text-ink-soft">{dict.matches.noFilteredResults}</p>
       )}
 
       <section>
@@ -243,7 +286,7 @@ export default function MatchesPage() {
                             : dict.matches.showDetail}
                         </button>
                         <a
-                          href={r.url}
+                          href={safeExternalUrl(r.url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-accent hover:underline"
